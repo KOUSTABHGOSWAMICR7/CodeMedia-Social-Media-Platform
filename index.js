@@ -20,7 +20,8 @@ const passportLocal = require('./config/passport-local-strategy');
 const { default: mongoose } = require('mongoose');
 
 const MongoStore = require('connect-mongo'); //this accepts an argument called session as session data is getting stored
-
+const flash = require('connect-flash');
+const customMwire = require('./config/middleware');
 //const sassMiddlewire = require('node-')
 
 
@@ -76,6 +77,8 @@ app.use(session({
 app.use(passport.initialize());
 app.use(passport.session());
 app.use(passport.setAuthenticatedUser); // checking if user is authenticated and setting the user information in the locals
+app.use(flash());
+app.use(customMwire.setFlash);
 app.use('/', require('./routes'));
 app.listen(port, function(err) {
     if (err) {

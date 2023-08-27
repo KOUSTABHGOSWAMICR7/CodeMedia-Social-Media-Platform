@@ -42,10 +42,10 @@ module.exports.create = async function(req, res) {
 
         post.comments.push(comment);
         await post.save(); // Make sure to await the save operation
-
+        req.flash('success', 'Comment Added!');
         return res.redirect('/');
     } catch (err) {
-        console.log('Error:', err);
+        req.flash('error', err);
         return res.redirect('/');
     }
 };
@@ -57,20 +57,17 @@ module.exports.destroy = async function(req, res) {
             //storing the post id to where this comment belongs to so that we can remove this comment from the post
             const postId = comment.post;
             await Comment.deleteOne({ _id: comment._id });
-            try {
-                //pulling out that comment from the Post 
-                const post = await Post.findByIdAndUpdate(postId, { $pull: { comments: req.params.id } });
-                return res.redirect('back');
 
-            } catch (err) {
-                console.log('error in updating comment in post', err);
-                return res.redirect('back');
-            }
-
-        } else
+            //pulling out that comment from the Post 
+            const post = await Post.findByIdAndUpdate(postId, { $pull: { comments: req.params.id } });
+            req.flash('success', 'Comment Deleted!');
             return res.redirect('back');
+        } else {
+            req.flash('error', 'Error in Deleteing Comment!');
+            return res.redirect('back');
+        }
     } catch (err) {
-        console.log('error in destroying comment', err);
+        req.flash('error', err);
         return res.redirect('back');
     }
 }

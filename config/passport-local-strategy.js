@@ -5,18 +5,21 @@ const User = require('../models/user');
 
 //authentication using passport
 passport.use(new LocalStrategy({
-    usernameField: 'email' //we are setting email as username field as it is unique in the DB
-}, async function(email, password, done) {
+    usernameField: 'email', //we are setting email as username field as it is unique in the DB
+    passReqToCallback: true //helps us to take a request at the callback function
+}, async function(req, email, password, done) {
     try {
         const user = await User.findOne({ email: email });
         if (!user || user.password != password) { //we are checking the DB's password and given password
 
-            console.log('Invalid Username and Password');
+            // console.log('Invalid Username and Password');
+            req.flash('error', 'Invalid Username/Password');
             return done(null, false); //we are making null inplace of error and we are returning false as a flag
         }
 
         return done(null, user);
     } catch (err) {
+        req.flash('error', err);
         console.log('Error in finding user----> passport');
         return done(err);
     }

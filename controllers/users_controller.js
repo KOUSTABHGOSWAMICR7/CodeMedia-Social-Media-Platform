@@ -1,20 +1,35 @@
 const User = require('../models/user');
 
 module.exports.profile = async function(req, res) {
-        // res.end('<h1> User Profile</h1>');
+    // res.end('<h1> User Profile</h1>');
+    try {
+        const user = await User.findById(req.params.id);
+
+        return res.render('user_profile', {
+            title: "User Profile",
+            profile_user: user
+
+        });
+    } catch (err) {
+        console.log('error in redirecting profile page', err);
+        return;
+    }
+
+}
+
+//update controller 
+module.exports.update = async function(req, res) {
         try {
-            const user = await User.findById(req.params.id);
-
-            return res.render('user_profile', {
-                title: "User Profile",
-                profile_user: user
-
-            });
+            if (req.user.id = req.params.id) {
+                const user = await User.findByIdAndUpdate(req.params.id, req.body);
+                req.flash('success', 'Information Updated!');
+                return res.redirect('back');
+            }
         } catch (err) {
-            console.log('error in redirecting profile page', err);
-            return;
-        }
 
+            req.flash('error', 'Error in updating the information!');
+            return res.status(401).send('Unauthorized');
+        }
     }
     //render the sign up page
 module.exports.signup = function(req, res) {
@@ -66,6 +81,7 @@ module.exports.create = async function(req, res) {
     }
     //Sign in and create session for the user
 module.exports.createSession = function(req, res) {
+    req.flash('success', 'Logged In Succesfully');
     return res.redirect('/');
 }
 
@@ -77,6 +93,6 @@ module.exports.destroySession = function(req, res) {
         }
         //res.redirect('/');
     }); //passport gives this function
-
+    req.flash('success', 'You have logged out succesfully!');
     return res.redirect('/');
 }
