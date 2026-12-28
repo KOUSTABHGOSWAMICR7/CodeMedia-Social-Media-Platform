@@ -1,35 +1,26 @@
 const Post = require('../models/post');
 const User = require('../models/user');
+const Friendship = require('../models/friendship');
+
 module.exports.home = async function(req, res) {
-    // console.log(req.cookies); //  set the cookie in the browser and it prints the pair in the console
-    //we change the cookie in the response
-    // res.cookie('user_id', 25);
+    const [posts, people, friendships] = await Promise.all([
+        Post.find()
+            .sort('-createdAt')
+            .limit(50)
+            .populate('user')
+            .populate('likes')
+            .populate({ path: 'comments', populate: ['user', 'likes'] }),
+        User.find().sort('name').limit(100),
+        req.user ? Friendship.find({ from_user: req.user.id }) : []
+    ]);
 
-    // console.log(req.cookies);
+    const friendIds = new Set(friendships.map((friendship) => String(friendship.to_user)));
+    const others = people.filter((person) => !req.user || person.id !== req.user.id);
 
-    // res.end('<h1> The controller is up and running for codeial </h1>');
-
-    //populate the user for each post
-    try {
-        const posts = await Post.find({}).sort('-createdAt').populate('user').populate({
-            path: 'comments',
-            populate: [{
-                    path: 'user'
-                },
-                {
-                    path: 'likes'
-                }
-            ]
-        }).populate('likes');
-
-        const users = await User.find({});
-        return res.render('home', {
-            title: "Codeial | Home",
-            posts: posts,
-            all_users: users
-        });
-    } catch (err) {
-        console.log('error in finding posts', err);
-        return;
-    }
-}
+    return res.render('home', {
+        title: 'CodeMedia',
+        posts,
+        friends: others.filter((person) => friendIds.has(person.id)),
+        people: others.filter((person) => !friendIds.has(person.id))
+    });
+};

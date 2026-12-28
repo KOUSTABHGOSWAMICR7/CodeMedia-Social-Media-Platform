@@ -1,22 +1,9 @@
-<!-- CHANGE :: Creat the code for chat box -->
-<% if (locals.user){ %>
-    <div id="user-chat-box">
-        <ul id="chat-messages-list">
-            <li class="other-message">
-                <span>Other Message</span>
-            </li>
-            <li class="self-message">
-                <span>
-					Self Message
-				</span>
-
-            </li>
-
-        </ul>
-        <div id="chat-message-input-container">
-            <input id="chat-message-input" placeholder="Type message here">
-            <button id="send-message">Send</button>
-        </div>
-
-    </div>
-    <% } %>
+<details id="chat" class="chat">
+    <summary>Live chat <span id="chat-unread" hidden></span></summary>
+    <ul id="chat-messages"></ul>
+    <p id="chat-status" class="empty">Connecting…</p>
+    <form id="chat-form">
+        <input id="chat-input" placeholder="Type a message" aria-label="Message" maxlength="500" autocomplete="off" required>
+        <button>Send</button>
+    </form>
+</details>

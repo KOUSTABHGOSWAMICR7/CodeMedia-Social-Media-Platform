@@ -1,8 +1,10 @@
 const express = require('express');
-const passport = require('passport');
-const router = express.Router();
-const postController = require('../controllers/posts_controller');
+const postsController = require('../controllers/posts_controller');
+const { requireSignIn, catchErrors } = require('../config/middleware');
 
-router.post('/create', passport.checkAuthentication, postController.create);
-router.get('/destroy/:id', passport.checkAuthentication, postController.destroy);
+const router = express.Router();
+
+router.post('/', requireSignIn, catchErrors(postsController.create));
+router.delete('/:id', requireSignIn, catchErrors(postsController.destroy));
+
 module.exports = router;

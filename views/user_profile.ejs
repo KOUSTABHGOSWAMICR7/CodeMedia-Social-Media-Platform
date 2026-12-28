@@ -1,38 +1,15 @@
-<!-- <!DOCTYPE html>
-<html lang="en">
+<section class="card narrow profile">
+    <%- include('_avatar', { person: profileUser }) %>
+    <h1><%= profileUser.name %></h1>
+    <p class="empty">Joined <%= profileUser.createdAt.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }) %></p>
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>
-        <%=title%>
-    </title>
-</head>
-
-<body>
-    <%- include('_header'); %> -->
-<link rel="stylesheet" href="/css/user_profile.css">
-<img src="<%= user.avatar%>" alt="<%= user.name%>" height="100" width="100">
-
-<%if(user.id==profile_user.id){%>
-    <!--if user matches then show the form else show only profile info -->
-    <form action="/users/update/<%= profile_user.id%>" enctype="multipart/form-data" method="POST">
-        <input type="text" name="name" placeholder="Your Name" value="<%= profile_user.name %>" required>
-        <input type="text" name="email" placeholder="Your Email" value="<%= profile_user.email %>" required>
-        <input type="file" name="avatar" placeholder="Profile Picture">
-        <input type="submit" value="Update">
-
-
-    </form>
-    <%}else{%>
-        <p>
-            <%= profile_user.name%>
-        </p>
-        <p>
-            <%= profile_user.email%>
-        </p>
-        <%}%>
-            <!-- <%- include('_footer'); %>
-</body>
-
-</html>
+    <% if (user.id === profileUser.id) { %>
+        <form class="stack" action="/users/update" method="POST" enctype="multipart/form-data">
+            <label>Name <input name="name" value="<%= profileUser.name %>" maxlength="60" required></label>
+            <label>Email <input type="email" name="email" value="<%= profileUser.email %>" required></label>
+            <label>Profile picture <input type="file" name="avatar" accept="image/jpeg,image/png,image/webp">
+                <small>JPG, PNG or WebP, up to 2 MB</small></label>
+            <button>Save changes</button>
+        </form>
+    <% } %>
+</section>

@@ -1,0 +1,4 @@
+<% const liked = Boolean(locals.user) && item.likes.some((like) => String(like.user) === user.id); %>
+<button class="like" type="button" data-like="<%= type %>" data-id="<%= item.id %>" aria-pressed="<%= liked %>" aria-label="Like" <% if (!locals.user) { %>disabled<% } %>>
+    <span aria-hidden="true">♥</span> <span class="like-count"><%= item.likes.length %></span>
+</button>

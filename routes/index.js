@@ -1,15 +1,15 @@
 const express = require('express');
+const homeController = require('../controllers/home_controller');
+const { catchErrors } = require('../config/middleware');
+
 const router = express.Router();
 
-const homeController = require('../controllers/home_controller');
-
-router.get('/', homeController.home);
+router.get('/', catchErrors(homeController.home));
 router.use('/users', require('./users'));
 router.use('/posts', require('./posts'));
 router.use('/comments', require('./comments'));
-router.use('/api', require('./api'));
 router.use('/likes', require('./likes'));
-// from any further routes access from here
-//router.use('/routerName',require('./routerfile'));
-// console.log('Router is loaded');
+router.use('/friendships', require('./friendships'));
+router.use('/api/v1', require('./api/v1'));
+
 module.exports = router;

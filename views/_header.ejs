@@ -1,25 +1,15 @@
-<link rel="stylesheet" href="/css/header.css">
 <header>
-    <div class="toFlex">
-        <div>Codeial</div>
-        <ul>
-            <% if(locals.user){%>
-                <li>
-                    <a href="/users/profile">
-                        <%= user.name%>
-                    </a>
-                </li>
-                <li>
-                    <a href="/users/sign-out">Sign Out</a>
-                </li>
-            <%}else{%>
-                <li>
-                    <a href="/users/sign-in">Sign In</a>
-                </li>
-                <li>
-                    <a href="/users/sign-up">Sign Up</a>
-                </li>
-            <%}%>
-        </ul>
-    </div>
+    <nav>
+        <a class="logo" href="/"><img src="/images/icon.svg" alt="" width="28" height="28"> CodeMedia</a>
+        <% if (locals.user) { %>
+            <a class="nav-user" href="/users/profile/<%= user.id %>">
+                <%- include('_avatar', { person: user }) %>
+                <span><%= user.name %></span>
+            </a>
+            <form action="/users/sign-out" method="POST"><button class="button-quiet">Sign out</button></form>
+        <% } else { %>
+            <a class="nav-link" href="/users/sign-in">Sign in</a>
+            <a class="button" href="/users/sign-up">Sign up</a>
+        <% } %>
+    </nav>
 </header>

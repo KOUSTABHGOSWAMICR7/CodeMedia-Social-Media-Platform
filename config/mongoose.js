@@ -1,11 +1,7 @@
 const mongoose = require('mongoose');
-const env = require('../config/environment');
-mongoose.connect(`mongodb://127.0.0.1:27017/${env.db}`);
-const db = mongoose.connection;
+const env = require('./environment');
 
-db.on('error', console.error.bind(console, 'error connecting to DataBase'));
-
-db.once('open', function() {
-    console.log('Connected to DataBase::MongoDB');
-});
-module.exports = db;
+module.exports.connect = async function() {
+    await mongoose.connect(env.mongoUrl, { serverSelectionTimeoutMS: 5000 });
+    console.log('Connected to MongoDB');
+};

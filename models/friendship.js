@@ -1,20 +1,22 @@
 const mongoose = require('mongoose');
+
 const friendshipSchema = new mongoose.Schema({
-    //the user who sent this request
+    // The person who added the friend
     from_user: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: 'User'
+        ref: 'User',
+        required: true
     },
-
-    //the user who accept this request, the naming is just to understand, otherwise , the users will not see a difference
+    // The person who was added
     to_user: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: 'User'
+        ref: 'User',
+        required: true
     }
-
 }, {
     timestamps: true
 });
 
-const Friendship = mongoose.model('Friendship', friendshipSchema);
-module.exports = Friendship;
+friendshipSchema.index({ from_user: 1, to_user: 1 }, { unique: true });
+
+module.exports = mongoose.model('Friendship', friendshipSchema);

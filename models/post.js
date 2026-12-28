@@ -1,15 +1,19 @@
 const mongoose = require('mongoose');
+const Comment = require('./comment');
+const Like = require('./like');
 
 const postSchema = new mongoose.Schema({
     content: {
         type: String,
-        required: true
+        required: [true, 'Write something before you post'],
+        trim: true,
+        maxlength: [2000, 'A post can have at most 2,000 characters']
     },
     user: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: 'User'
+        ref: 'User',
+        required: true
     },
-    //include the array of ids of all comments in this post schema itself
     comments: [{
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Comment'
@@ -22,5 +26,11 @@ const postSchema = new mongoose.Schema({
     timestamps: true
 });
 
-const Post = mongoose.model('Post', postSchema);
-module.exports = Post;
+// Deleting a post also deletes its comments and every like on either of them.
+postSchema.methods.deleteWithReplies = async function() {
+    await Like.deleteMany({ likeable: { $in: [this._id, ...this.comments] } });
+    await Comment.deleteMany({ post: this._id });
+    await this.deleteOne();
+};
+
+module.exports = mongoose.model('Post', postSchema);

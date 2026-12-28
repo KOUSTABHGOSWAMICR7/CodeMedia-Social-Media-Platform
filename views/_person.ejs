@@ -1,0 +1,9 @@
+<li>
+    <%- include('_avatar', { person }) %>
+    <% if (locals.user) { %>
+        <a href="/users/profile/<%= person.id %>"><%= person.name %></a>
+        <form action="/friendships/toggle/<%= person.id %>" method="POST"><button class="button-quiet" aria-label="<%= label %> <%= person.name %>"><%= label %></button></form>
+    <% } else { %>
+        <span><%= person.name %></span>
+    <% } %>
+</li>

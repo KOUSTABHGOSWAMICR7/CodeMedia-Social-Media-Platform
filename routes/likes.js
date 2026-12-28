@@ -1,6 +1,9 @@
 const express = require('express');
-const router = express.Router();
 const likesController = require('../controllers/likes_controller');
+const { requireSignIn, catchErrors } = require('../config/middleware');
 
-router.post('/toggle', likesController.toggleLike);
+const router = express.Router();
+
+router.post('/toggle', requireSignIn, catchErrors(likesController.toggle));
+
 module.exports = router;

@@ -1,17 +1,21 @@
 const mongoose = require('mongoose');
+
 const commentSchema = new mongoose.Schema({
     content: {
         type: String,
-        required: true
+        required: [true, 'Write something before you comment'],
+        trim: true,
+        maxlength: [500, 'A comment can have at most 500 characters']
     },
-    //comment belongs to a user
     user: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: 'User'
+        ref: 'User',
+        required: true
     },
     post: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: 'Post'
+        ref: 'Post',
+        required: true
     },
     likes: [{
         type: mongoose.Schema.Types.ObjectId,
@@ -21,5 +25,4 @@ const commentSchema = new mongoose.Schema({
     timestamps: true
 });
 
-const Comment = mongoose.model('Comment', commentSchema);
-module.exports = Comment;
+module.exports = mongoose.model('Comment', commentSchema);

@@ -1,64 +1,38 @@
-// module.exports.chatSockets = function(socketServer) {
-//     let io = require('socket.io')(socketServer);
+const { Server } = require('socket.io');
+const passport = require('./passport');
+const { sessionMiddleware } = require('./session');
 
-//     io.sockets.on('connection', function(socket) {
-//         console.log('New connection received', socket.id);
-//     });
-// }
+const ROOM = 'codemedia';
+const MAX_LENGTH = 500;
 
-// module.exports.chatSockets = function(socketServer) {
-//     let io = require('socket.io')(socketServer);
+module.exports.chatSockets = function(httpServer) {
+    const io = new Server(httpServer);
 
-//     io.on('connection', function(socket) {
-//         console.log('new connection received', socket.id);
+    // Read the same session as the web pages, so the server knows who is chatting.
+    io.engine.use(sessionMiddleware);
+    io.engine.use(passport.initialize());
+    io.engine.use(passport.session());
 
-//         socket.on('disconnect', function() {
-//             console.log('socket disconnected!');
-//         });
-
-//     });
-
-
-
-// }
-
-
-module.exports.chatSockets = function(socketServer) {
-    // let io = require('socket.io')(socketServer);
-    let io = require('socket.io')(socketServer, {
-        cors: {
-            origin: '*',
-        }
-    });
-    io.sockets.on('connection', function(socket) {
-        console.log('new connection received', socket.id);
-
-        socket.on('disconnect', function() {
-            console.log('socket disconnected!');
-        });
-
-
-        socket.on('join_room', function(data) {
-            console.log('joining request rec.', data);
-
-            socket.join(data.chatroom);
-
-            io.in(data.chatroom).emit('user_joined', data);
-        })
-
-
-        // socket.on('send_message', function(data) {
-        //     io.in(data.chatroom).emit('receive_message', data);
-        // });
-
-
-        // CHANGE :: detect send_message and broadcast to everyone in the room
-        socket.on('send_message', function(data) {
-            io.in(data.chatroom).emit('receive_message', data);
-        });
-
+    io.use(function(socket, next) {
+        return socket.request.user ? next() : next(new Error('Please sign in first'));
     });
 
+    io.on('connection', function(socket) {
+        const user = socket.request.user;
+        socket.join(ROOM);
 
+        socket.on('send_message', function(text) {
+            if (typeof text !== 'string' || !text.trim()) {
+                return;
+            }
+            // The name comes from the session and not from the browser, so it cannot be faked.
+            io.to(ROOM).emit('receive_message', {
+                userId: user.id,
+                name: user.name,
+                message: text.trim().slice(0, MAX_LENGTH)
+            });
+        });
+    });
 
-}
+    return io;
+};

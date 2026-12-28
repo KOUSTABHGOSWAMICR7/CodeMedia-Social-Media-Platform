@@ -1,117 +1,102 @@
-const User = require('../models/user');
-const fs = require('fs');
+const fs = require('fs/promises');
 const path = require('path');
-module.exports.profile = async function(req, res) {
-    // res.end('<h1> User Profile</h1>');
-    try {
-        const user = await User.findById(req.params.id);
+const User = require('../models/user');
+const env = require('../config/environment');
+const { AVATAR_URL } = require('../config/uploads');
 
-        return res.render('user_profile', {
-            title: "User Profile",
-            profile_user: user
+const EMAIL_TAKEN = 11000; // MongoDB's code for a duplicate value
 
-        });
-    } catch (err) {
-        console.log('error in redirecting profile page', err);
-        return;
+// The message to show for bad input, or null if the error is something else.
+function inputProblem(err) {
+    if (err.name === 'ValidationError') {
+        return Object.values(err.errors)[0].message;
     }
-
+    if (err.code === EMAIL_TAKEN) {
+        return 'An account with that email already exists';
+    }
+    return null;
 }
 
-//update controller 
-module.exports.update = async function(req, res) {
-        if (req.user.id = req.params.id) {
-            try {
-
-                const user = await User.findById(req.params.id, req.body);
-                User.uploadedAvatar(req, res, function(err) {
-                    if (err) {
-                        console.log('multer error', err);
-                    }
-                    // console.log(req.file);
-                    user.name = req.body.name;
-                    user.email = req.body.email;
-                    if (req.file) {
-                        if (user.avatar) {
-                            fs.unlinkSync(path.join(__dirname, '..', user.avatar));
-                        }
-                        //this is saving the path of the uploaded file into the avatar field in the user
-                        user.avatar = User.avatarPath + '/' + req.file.filename;
-                    }
-                    user.save();
-                    return res.redirect('back');
-                });
-                // req.flash('success', 'Information Updated!');
-                // return res.redirect('back');
-                // }
-            } catch (err) {
-                req.flash('error', 'Error in updating the information!');
-                return res.status(401).send('Unauthorized');
-            }
-        }
+module.exports.signUpPage = function(req, res) {
+    if (req.user) {
+        return res.redirect('/');
     }
-    //render the sign up page
-module.exports.signup = function(req, res) {
+    return res.render('user_sign_up', { title: 'Sign up | CodeMedia', google: env.google.enabled });
+};
 
-        if (req.isAuthenticated()) {
-            return res.redirect('/users/profile');
-        }
-        return res.render('user_sign_up', {
-            title: "Codeial | Sign Up"
-        })
+module.exports.signInPage = function(req, res) {
+    if (req.user) {
+        return res.redirect('/');
     }
-    //render the sign in page
-module.exports.signin = function(req, res) {
+    return res.render('user_sign_in', { title: 'Sign in | CodeMedia', google: env.google.enabled });
+};
 
-    if (req.isAuthenticated()) {
-        return res.redirect('/users/profile');
-    }
-    return res.render('user_sign_in', {
-        title: "Codeial | Sign In"
-    })
-}
-
-//get the sign up data
 module.exports.create = async function(req, res) {
-        if (req.body.password != req.body.confirm_password) {
-            return res.redirect('back');
-        }
+    const { name, email, password, confirm_password } = req.body;
 
-        try {
-            const user = await User.findOne({ email: req.body.email });
-            if (!user) {
-                try {
-                    const newUser = await User.create(req.body);
-                    return res.redirect("/users/sign-in");
-                } catch (err) {
-                    console.log("error in creating user while signing up");
-                    return res.redirect("back");
-                }
-
-            } else {
-                return res.redirect('back');
-            }
-        } catch (error) {
-            console.log("error in finding user in signing up");
-            return;
-        }
-
-
+    if (password !== confirm_password) {
+        req.flash('error', 'The two passwords do not match');
+        return res.redirect('/users/sign-up');
     }
-    //Sign in and create session for the user
-module.exports.createSession = function(req, res) {
-    req.flash('success', 'Logged In Succesfully');
-    return res.redirect('/');
-}
+    try {
+        // Named fields only, so a form cannot set anything else on the account.
+        await User.create({ name, email, password });
+    } catch (err) {
+        const problem = inputProblem(err);
+        if (!problem) throw err;
+        req.flash('error', problem);
+        return res.redirect('/users/sign-up');
+    }
+    req.flash('success', 'Account created. You can sign in now.');
+    return res.redirect('/users/sign-in');
+};
 
-module.exports.destroySession = function(req, res) {
-    req.logout(function(err) {
-        if (err) {
-            console.log('error in log out in destroy session ');
-            return;
-        }
-        //res.redirect('/');
-    }); //passport gives this function
-    req.flash('success', 'You have logged out succesfully!');
+module.exports.signedIn = function(req, res) {
+    req.flash('success', `Welcome, ${req.user.name}`);
     return res.redirect('/');
-}
+};
+
+module.exports.signOut = function(req, res, next) {
+    req.logout(function(err) {
+        if (err) return next(err);
+        req.flash('success', 'You have signed out');
+        return res.redirect('/');
+    });
+};
+
+module.exports.profile = async function(req, res, next) {
+    const profileUser = await User.findById(req.params.id);
+    if (!profileUser) {
+        return next();
+    }
+    return res.render('user_profile', { title: `${profileUser.name} | CodeMedia`, profileUser });
+};
+
+// Always changes the signed-in user, whatever the request says.
+module.exports.update = async function(req, res) {
+    const user = await User.findById(req.user.id);
+    const oldAvatar = user.avatar;
+    user.name = req.body.name;
+    user.email = req.body.email;
+    if (req.file) {
+        user.avatar = `${AVATAR_URL}/${req.file.filename}`;
+    }
+
+    try {
+        await user.save();
+    } catch (err) {
+        if (req.file) {
+            await fs.rm(req.file.path, { force: true });
+        }
+        const problem = inputProblem(err);
+        if (!problem) throw err;
+        req.flash('error', problem);
+        return res.redirect(`/users/profile/${user.id}`);
+    }
+
+    if (req.file && oldAvatar) {
+        await fs.rm(path.join(__dirname, '..', oldAvatar), { force: true });
+    }
+    req.flash('success', 'Profile updated');
+    return res.redirect(`/users/profile/${user.id}`);
+};

@@ -1,23 +1,27 @@
 const mongoose = require('mongoose');
+
 const likeSchema = new mongoose.Schema({
     user: {
-        type: mongoose.Schema.ObjectId
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+        required: true
     },
-    //this defines the object id of the liked object
+    // The liked post or comment. onModel says which of the two it is.
     likeable: {
-        type: mongoose.Schema.ObjectId,
-        require: true,
+        type: mongoose.Schema.Types.ObjectId,
+        required: true,
         refPath: 'onModel'
     },
-    //this field is used for defining the type of liked object as this is the dynamic reference
     onModel: {
         type: String,
-        require: true,
+        required: true,
         enum: ['Post', 'Comment']
     }
 }, {
     timestamps: true
-})
+});
 
-const Like = mongoose.model('Like', likeSchema);
-module.exports = Like;
+// One like per person, even if the button is clicked twice quickly.
+likeSchema.index({ user: 1, likeable: 1 }, { unique: true });
+
+module.exports = mongoose.model('Like', likeSchema);

@@ -1,45 +1,46 @@
 const mongoose = require('mongoose');
-const multer = require('multer');
-const path = require('path');
-const AVATAR_PATH = path.join('/uploads/users/avatars');
+const bcrypt = require('bcryptjs');
+
 const userSchema = new mongoose.Schema({
+    name: {
+        type: String,
+        required: [true, 'Please enter your name'],
+        trim: true,
+        maxlength: [60, 'Your name can have at most 60 characters']
+    },
     email: {
         type: String,
-        required: true,
-        unique: true
+        required: [true, 'Please enter your email'],
+        unique: true,
+        lowercase: true,
+        trim: true,
+        match: [/^\S+@\S+\.\S+$/, 'Please enter a valid email']
     },
     password: {
         type: String,
-        required: true,
+        required: [true, 'Please enter a password'],
+        minlength: [6, 'Your password needs at least 6 characters'],
+        maxlength: [72, 'Your password can have at most 72 characters'],
+        select: false // left out of every query unless it is asked for
     },
-    name: {
-        type: String,
-        required: true,
-    },
-    avatar: {
-        type: String,
-
-    },
-    friendships: [{
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'Friendship'
-    }]
+    avatar: String
 }, {
     timestamps: true
 });
 
-let storage = multer.diskStorage({
-    destination: function(req, file, cb) {
-        cb(null, path.join(__dirname, '..', AVATAR_PATH));
-    },
-    filename: function(req, file, cb) {
-        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9)
-        cb(null, file.fieldname + '-' + uniqueSuffix)
+// Only a hash of the password is ever stored.
+userSchema.pre('save', async function() {
+    if (this.isModified('password')) {
+        this.password = await bcrypt.hash(this.password, 10);
     }
-})
+});
 
-//static functions 
-userSchema.statics.uploadedAvatar = multer({ storage: storage }).single('avatar'); // we are adding only single avatar not an array of avatars
-userSchema.statics.avatarPath = AVATAR_PATH;
-const User = mongoose.model('User', userSchema);
-module.exports = User;
+userSchema.statics.findByCredentials = async function(email, password) {
+    const user = await this.findOne({ email: String(email).toLowerCase().trim() }).select('+password');
+    if (!user || !(await bcrypt.compare(String(password), user.password))) {
+        return null;
+    }
+    return user;
+};
+
+module.exports = mongoose.model('User', userSchema);

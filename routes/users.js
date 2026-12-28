@@ -1,21 +1,28 @@
 const express = require('express');
-const router = express.Router();
-const passport = require('passport');
+const passport = require('../config/passport');
+const env = require('../config/environment');
+const uploads = require('../config/uploads');
 const usersController = require('../controllers/users_controller');
-router.get('/profile/:id', passport.checkAuthentication, usersController.profile);
-router.post('/update/:id', passport.checkAuthentication, usersController.update);
-router.get('/sign-up', usersController.signup);
-router.get('/sign-in', usersController.signin);
-router.post('/create', usersController.create);
+const { requireSignIn, catchErrors } = require('../config/middleware');
 
+const router = express.Router();
+const onFailure = { failureRedirect: '/users/sign-in', failureFlash: true };
 
-//use passport as a middlewire to authenticate
-router.post('/create-session', passport.authenticate(
-    'local', { failureRedirect: '/users/sign-in' },
-), usersController.createSession); //we are doing { failureRedirect: '/users/sign-in' }
+router.get('/sign-up', usersController.signUpPage);
+router.post('/create', catchErrors(usersController.create));
 
-router.get('/sign-out', usersController.destroySession);
+router.get('/sign-in', usersController.signInPage);
+router.post('/create-session',
+    passport.authenticate('local', { ...onFailure, badRequestMessage: 'Please enter your email and password' }),
+    usersController.signedIn);
+router.post('/sign-out', usersController.signOut);
 
-router.get('/auth/google', passport.authenticate('google', { scope: ['profile', 'email'] }))
-router.get('/auth/google/callback', passport.authenticate('google', { failureRedirect: '/users/sign-in' }), usersController.createSession);
+router.get('/profile/:id', requireSignIn, catchErrors(usersController.profile));
+router.post('/update', requireSignIn, uploads.avatar, catchErrors(usersController.update));
+
+if (env.google.enabled) {
+    router.get('/auth/google', passport.authenticate('google', { scope: ['profile', 'email'] }));
+    router.get('/auth/google/callback', passport.authenticate('google', onFailure), usersController.signedIn);
+}
+
 module.exports = router;
