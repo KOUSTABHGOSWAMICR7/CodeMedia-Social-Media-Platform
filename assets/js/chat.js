@@ -44,7 +44,10 @@ function showStatus(text) {
 }
 
 socket.on('disconnect', () => showStatus('Reconnecting…'));
-socket.on('connect_error', () => showStatus('Chat is not available right now.'));
+socket.on('connect_error', function() {
+    // An active socket keeps trying by itself. Otherwise the server refused us, because the session has ended.
+    showStatus(socket.active ? 'Reconnecting…' : 'You were signed out. Reload the page to sign in again.');
+});
 socket.on('chat_error', (message) => showToast(message, true));
 
 // The saved messages, sent by the server each time we connect
