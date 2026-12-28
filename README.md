@@ -7,6 +7,7 @@ A social network for developers, built with Node.js, Express, MongoDB and Socket
 ## Features
 
 - **Posts, comments and likes** update without reloading the page.
+- **Pictures:** a post can have a picture with a caption. Pictures are saved in MongoDB.
 - **Live chat** between everyone who is signed in and on the home page. Messages are saved, and the last 50 are there when you come back.
 - **Friends:** add or remove people from the sidebar.
 - **Accounts:** sign up with email, or with Google if you set it up. Profiles can have a picture.
@@ -19,7 +20,7 @@ A social network for developers, built with Node.js, Express, MongoDB and Socket
 - Only the author can delete a post or comment, and a profile update always changes the signed-in user.
 - Posts, comments and chat messages are shown as plain text, so they cannot run code.
 - The chat takes names from the server's session, so nobody can pretend to be someone else.
-- Pictures must be JPG, PNG or WebP and under 2 MB.
+- Pictures must be JPG, PNG or WebP and at most 2 MB for a profile or 5 MB for a post.
 - Secrets are read from `.env`, which is never committed.
 
 ## Run it
@@ -43,7 +44,7 @@ No settings are needed to start. For Google sign-in or email, copy `.env.example
 npm test
 ```
 
-The 14 tests run the real app against a separate `codemedia_test` database. They cover sign-in, posts, comments, likes, friends, deletion rules, the API and the chat.
+The 17 tests run the real app against a separate `codemedia_test` database. They cover sign-in, posts, pictures, comments, likes, friends, deletion rules, the API and the chat.
 
 ## API
 
@@ -53,13 +54,15 @@ The 14 tests run the real app against a separate `codemedia_test` database. They
 | `GET /api/v1/posts` | No | The 50 newest posts with their comments |
 | `DELETE /api/v1/posts/:id` | Yes | Deletes your own post |
 
+If a post has an `image`, its picture is at `/posts/images/<image>`.
+
 Send the token as `Authorization: Bearer <token>`.
 
 ## Where things are
 
 | Folder | What is in it |
 |---|---|
-| `models` | Users, posts, comments, likes, friendships and chat messages |
+| `models` | Users, posts, pictures, comments, likes, friendships and chat messages |
 | `controllers`, `routes` | What each address does |
 | `config` | Settings, sign-in, sessions, uploads and the chat server |
 | `views`, `assets` | EJS pages, CSS and browser JavaScript |

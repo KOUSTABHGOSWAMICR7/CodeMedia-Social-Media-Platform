@@ -3,11 +3,11 @@
 const postList = document.getElementById('posts');
 const newPostForm = document.getElementById('new-post-form');
 
-async function send(url, method, form) {
+async function send(url, method, body) {
     const response = await fetch(url, {
         method,
         headers: { 'X-Requested-With': 'XMLHttpRequest' },
-        body: form && new URLSearchParams(new FormData(form))
+        body
     });
     const data = await response.json();
     if (!response.ok) {
@@ -37,12 +37,33 @@ function updateCounts() {
 }
 
 if (newPostForm) {
+    const imageInput = newPostForm.elements.image;
+    const preview = document.getElementById('image-preview');
+    const previewImage = preview.querySelector('img');
+
+    // Shows the chosen picture before it is posted.
+    function updatePreview() {
+        const [file] = imageInput.files;
+        URL.revokeObjectURL(previewImage.src);
+        preview.hidden = !file;
+        if (file) {
+            previewImage.src = URL.createObjectURL(file);
+        }
+    }
+
+    imageInput.addEventListener('change', updatePreview);
+    preview.querySelector('button').addEventListener('click', function() {
+        imageInput.value = '';
+        updatePreview();
+    });
+
     newPostForm.addEventListener('submit', function(event) {
         event.preventDefault();
-        run(newPostForm.querySelector('button'), async function() {
-            const data = await send(newPostForm.action, 'POST', newPostForm);
+        run(document.getElementById('publish'), async function() {
+            const data = await send(newPostForm.action, 'POST', new FormData(newPostForm));
             postList.insertAdjacentHTML('afterbegin', data.html);
             newPostForm.reset();
+            updatePreview();
             updateCounts();
             showToast(data.message);
         });
@@ -53,7 +74,7 @@ postList.addEventListener('submit', function(event) {
     const form = event.target;
     event.preventDefault();
     run(form.querySelector('button'), async function() {
-        const data = await send(form.action, 'POST', form);
+        const data = await send(form.action, 'POST', new URLSearchParams(new FormData(form)));
         form.closest('.post').querySelector('.comments').insertAdjacentHTML('beforeend', data.html);
         form.reset();
         updateCounts();

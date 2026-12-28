@@ -97,12 +97,19 @@ nav { max-width: 1080px; margin: 0 auto; padding: 10px 16px; display: flex; alig
 .home { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
 .home > section, aside, #posts { display: grid; gap: 16px; }
 #new-post-form { display: grid; gap: 10px; }
-#new-post-form button { justify-self: end; }
+.new-post-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.file-button { position: relative; padding: 9px 16px; border: 1px solid var(--line); border-radius: 8px; font-weight: 600; cursor: pointer; }
+.file-button:hover { background: var(--brand-soft); }
+.file-button:focus-within { outline: 3px solid #5eb5ac; outline-offset: 2px; }
+.file-button input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+#image-preview { display: grid; justify-items: start; gap: 8px; }
+#image-preview img { max-width: 100%; max-height: 220px; border-radius: 8px; }
 
 .post { display: grid; gap: 12px; }
 .post-top { display: flex; align-items: center; gap: 10px; }
 .post-top time { display: block; }
 .post-top .delete { margin-left: auto; }
+.post-image { display: block; max-width: 100%; max-height: 520px; border-radius: 8px; }
 .content { white-space: pre-wrap; overflow-wrap: anywhere; }
 .post-actions { display: flex; align-items: center; gap: 14px; color: var(--muted); font-size: .9rem; }
 

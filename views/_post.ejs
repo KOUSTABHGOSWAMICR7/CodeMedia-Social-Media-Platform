@@ -10,7 +10,8 @@
         <% } %>
     </div>
 
-    <p class="content"><%= post.content %></p>
+    <% if (post.content) { %><p class="content"><%= post.content %></p><% } %>
+    <% if (post.image) { %><img class="post-image" src="/posts/images/<%= post.image %>" alt="Picture posted by <%= post.user.name %>"><% } %>
 
     <div class="post-actions">
         <%- include('_like_button', { item: post, type: 'Post' }) %>

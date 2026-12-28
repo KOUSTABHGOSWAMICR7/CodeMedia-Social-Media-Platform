@@ -15,6 +15,7 @@ const User = require('../models/user');
 const Post = require('../models/post');
 const Comment = require('../models/comment');
 const Like = require('../models/like');
+const Image = require('../models/image');
 
 let server, sockets, base;
 
@@ -183,4 +184,44 @@ test('chat messages are saved and shown again after a reload', async function() 
     const history = await new Promise((resolve) => second.once('history', resolve));
     second.close();
     assert.deepEqual(history.at(-1), sent);
+});
+
+// A 1 by 1 pixel PNG
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+
+function postPicture(visitor, content, data, type) {
+    const form = new FormData();
+    form.append('content', content);
+    form.append('image', new Blob([data], { type }), 'picture');
+    return fetch(`${base}/posts`, {
+        method: 'POST',
+        body: form,
+        headers: { cookie: visitor.cookie, 'X-Requested-With': 'XMLHttpRequest' }
+    });
+}
+
+test('a picture is saved with its caption, and deleted with its post', async function() {
+    assert.equal((await postPicture(asha, 'My caption', PNG, 'image/png')).status, 201);
+    const post = await Post.findOne({ content: 'My caption' });
+
+    const response = await fetch(`${base}/posts/images/${post.image}`);
+    assert.equal(response.headers.get('content-type'), 'image/png');
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()), PNG);
+
+    await asha.ajax('DELETE', `/posts/${post.id}`);
+    assert.equal((await fetch(`${base}/posts/images/${post.image}`)).status, 404);
+});
+
+test('a picture can be posted without a caption', async function() {
+    const response = await postPicture(asha, '', PNG, 'image/png');
+    assert.equal(response.status, 201);
+    assert.match((await response.json()).html, /class="post-image"/);
+});
+
+test('other files, big pictures and long captions are refused and nothing is saved', async function() {
+    const saved = await Image.countDocuments();
+    assert.equal((await postPicture(asha, 'x', '<svg></svg>', 'image/svg+xml')).status, 400);
+    assert.equal((await postPicture(asha, 'x', Buffer.alloc(5 * 1024 * 1024 + 1), 'image/png')).status, 400);
+    assert.equal((await postPicture(asha, 'x'.repeat(2001), PNG, 'image/png')).status, 400);
+    assert.equal(await Image.countDocuments(), saved);
 });

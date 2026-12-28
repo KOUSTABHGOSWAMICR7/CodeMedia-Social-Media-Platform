@@ -2,9 +2,16 @@
     <section>
         <h1>Posts</h1>
         <% if (locals.user) { %>
-            <form class="card" id="new-post-form" action="/posts" method="POST">
-                <textarea name="content" rows="3" maxlength="2000" placeholder="What are you building?" aria-label="New post" required></textarea>
-                <button>Post</button>
+            <form class="card" id="new-post-form" action="/posts" method="POST" enctype="multipart/form-data">
+                <textarea name="content" rows="3" maxlength="2000" placeholder="What are you building?" aria-label="New post"></textarea>
+                <div id="image-preview" hidden>
+                    <img alt="The picture you chose">
+                    <button class="button-quiet" type="button">Remove picture</button>
+                </div>
+                <div class="new-post-actions">
+                    <label class="file-button">Add a picture <input type="file" name="image" accept="image/jpeg,image/png,image/webp"></label>
+                    <button id="publish">Post</button>
+                </div>
             </form>
         <% } else { %>
             <p class="card welcome">Share what you are building and talk to other developers. <a href="/users/sign-up">Create an account</a> or <a href="/users/sign-in">sign in</a> to join.</p>
