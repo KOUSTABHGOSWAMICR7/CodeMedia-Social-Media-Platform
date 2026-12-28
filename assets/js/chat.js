@@ -6,13 +6,12 @@ const chatInput = document.getElementById('chat-input');
 const chatUnread = document.getElementById('chat-unread');
 const myId = document.body.dataset.userId;
 const socket = io();
+
+// Every message by its id, so one that arrives twice (after a lost connection) shows once.
+const messages = new Map();
 let unread = 0;
 
-socket.on('connect', () => { chatStatus.textContent = 'Say hello to everyone online.'; });
-socket.on('disconnect', () => { chatStatus.hidden = false; chatStatus.textContent = 'Reconnecting…'; });
-socket.on('connect_error', () => { chatStatus.hidden = false; chatStatus.textContent = 'Chat is not available right now.'; });
-
-socket.on('receive_message', function(data) {
+function createItem(data) {
     const item = document.createElement('li');
     const name = document.createElement('small');
     const text = document.createElement('span');
@@ -24,10 +23,38 @@ socket.on('receive_message', function(data) {
         item.className = 'mine';
     }
     item.append(name, text);
-    chatMessages.append(item);
-    chatMessages.scrollTop = chatMessages.scrollHeight;
-    chatStatus.hidden = true;
+    return item;
+}
 
+function scrollToNewest() {
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function show(received) {
+    received.forEach((data) => messages.set(data.id, data));
+    const inOrder = [...messages.values()].sort((a, b) => a.sentAt.localeCompare(b.sentAt));
+    chatMessages.replaceChildren(...inOrder.map(createItem));
+    chatStatus.hidden = messages.size > 0;
+    scrollToNewest();
+}
+
+function showStatus(text) {
+    chatStatus.hidden = false;
+    chatStatus.textContent = text;
+}
+
+socket.on('disconnect', () => showStatus('Reconnecting…'));
+socket.on('connect_error', () => showStatus('Chat is not available right now.'));
+socket.on('chat_error', (message) => showToast(message, true));
+
+// The saved messages, sent by the server each time we connect
+socket.on('history', function(saved) {
+    showStatus('Say hello to everyone online.');
+    show(saved);
+});
+
+socket.on('receive_message', function(data) {
+    show([data]);
     if (!chat.open) {
         unread += 1;
         chatUnread.textContent = unread;
@@ -36,14 +63,20 @@ socket.on('receive_message', function(data) {
 });
 
 chat.addEventListener('toggle', function() {
+    sessionStorage.setItem('chat-open', chat.open);
     unread = 0;
     chatUnread.hidden = true;
-    chatMessages.scrollTop = chatMessages.scrollHeight;
+    scrollToNewest();
 });
+
+// Keep the chat open after a reload if it was open before.
+chat.open = sessionStorage.getItem('chat-open') === 'true';
 
 document.getElementById('chat-form').addEventListener('submit', function(event) {
     event.preventDefault();
-    if (!socket.connected) return;
+    if (!socket.connected) {
+        return;
+    }
     socket.emit('send_message', chatInput.value);
     chatInput.value = '';
 });

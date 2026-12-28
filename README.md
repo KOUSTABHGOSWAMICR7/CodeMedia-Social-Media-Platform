@@ -7,7 +7,7 @@ A social network for developers, built with Node.js, Express, MongoDB and Socket
 ## Features
 
 - **Posts, comments and likes** update without reloading the page.
-- **Live chat** between everyone who is signed in and on the home page.
+- **Live chat** between everyone who is signed in and on the home page. Messages are saved, and the last 50 are there when you come back.
 - **Friends:** add or remove people from the sidebar.
 - **Accounts:** sign up with email, or with Google if you set it up. Profiles can have a picture.
 - **JSON API** with token sign-in.
@@ -43,7 +43,7 @@ No settings are needed to start. For Google sign-in or email, copy `.env.example
 npm test
 ```
 
-The 13 tests run the real app against a separate `codemedia_test` database. They cover sign-in, posts, comments, likes, friends, deletion rules, the API and the chat.
+The 14 tests run the real app against a separate `codemedia_test` database. They cover sign-in, posts, comments, likes, friends, deletion rules, the API and the chat.
 
 ## API
 
@@ -59,7 +59,7 @@ Send the token as `Authorization: Bearer <token>`.
 
 | Folder | What is in it |
 |---|---|
-| `models` | Users, posts, comments, likes and friendships |
+| `models` | Users, posts, comments, likes, friendships and chat messages |
 | `controllers`, `routes` | What each address does |
 | `config` | Settings, sign-in, sessions, uploads and the chat server |
 | `views`, `assets` | EJS pages, CSS and browser JavaScript |

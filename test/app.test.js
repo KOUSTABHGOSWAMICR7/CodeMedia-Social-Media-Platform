@@ -168,3 +168,19 @@ test('chat uses the name from the session and refuses strangers', async function
     assert.equal(message.message, 'Hello everyone');
     socket.close();
 });
+
+test('chat messages are saved and shown again after a reload', async function() {
+    const options = { transports: ['websocket'], reconnection: false, forceNew: true };
+    const open = (visitor) => io(base, { ...options, extraHeaders: { cookie: visitor.cookie } });
+
+    const first = open(asha);
+    const received = new Promise((resolve) => first.once('receive_message', resolve));
+    first.emit('send_message', 'Still here after a reload');
+    const sent = await received;
+    first.close();
+
+    const second = open(ravi);
+    const history = await new Promise((resolve) => second.once('history', resolve));
+    second.close();
+    assert.deepEqual(history.at(-1), sent);
+});
