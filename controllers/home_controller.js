@@ -13,10 +13,14 @@ module.exports.home = async function(req, res) {
     try {
         const posts = await Post.find({}).sort('-createdAt').populate('user').populate({
             path: 'comments',
-            populate: {
-                path: 'user'
-            }
-        });
+            populate: [{
+                    path: 'user'
+                },
+                {
+                    path: 'likes'
+                }
+            ]
+        }).populate('likes');
 
         const users = await User.find({});
         return res.render('home', {

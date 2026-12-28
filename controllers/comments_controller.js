@@ -1,5 +1,9 @@
 const Comment = require('../models/comment');
 const Post = require('../models/post');
+const commentsMailer = require('../mailers/comments_mailer');
+const commentEmailWorker = require('../workers/comment_email_worker');
+const queue = require('../config/kue');
+
 // module.exports.create = async function(req, res) {
 //     try {
 //         const post = await Post.findById(req.body.post);
@@ -43,9 +47,19 @@ module.exports.create = async function(req, res) {
         post.comments.push(comment);
         await post.save(); // Make sure to await the save operation
 
+        comment = await comment.populate('user', 'name email');
+        commentsMailer.newComment(comment);
+        let job = queue.create('emails', comment).save(function(err) {
+            if (err) {
+                console.log('error in creating a queue', err);
+                return;
+            }
+            console.log('Job enqueued', job.id);
+        });
+
         if (req.xhr) {
             // Similar for comments to fetch the user's id!
-            comment = await comment.populate('user', 'name').execPopulate();
+
 
             return res.status(200).json({
                 data: {
@@ -70,7 +84,7 @@ module.exports.destroy = async function(req, res) {
             const postId = comment.post;
             await Comment.deleteOne({ _id: comment._id });
 
-            //pulling out that comment from the Post 
+            //pulling out that comment from the Post
             const post = await Post.findByIdAndUpdate(postId, { $pull: { comments: req.params.id } });
             if (req.xhr) {
                 return res.status(200).json({

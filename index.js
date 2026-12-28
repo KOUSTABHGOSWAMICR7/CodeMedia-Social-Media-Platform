@@ -1,15 +1,27 @@
 const express = require('express');
+const env = require('./config/environment');
+const cors = require('cors');
 const app = express();
 
-//Reading and writing into cookies we require a parser called cookie parser
+var corsOptionsDelegate = function(req, callback) {
+        var corsOptions = {
+            "origin": "*",
+            "methods": "GET,HEAD,PUT,PATCH,POST,DELETE",
+            "preflightContinue": false,
+            "optionsSuccessStatus": 204
+        };
+
+        callback(null, corsOptions);
+    }
+    //Reading and writing into cookies we require a parser called cookie parser
 const cookieParser = require('cookie-parser');
 
-const port = 8000; //by default port is 80
+const port = 8000; //by default port is 8000
 //use express router
 
 const expressLayouts = require('express-ejs-layouts');
 app.use(expressLayouts);
-//including the express layout 
+//including the express layout
 const db = require('./config/mongoose');
 // const sassMiddlewire = require('node-sass-middleware');
 
@@ -17,13 +29,38 @@ const db = require('./config/mongoose');
 const session = require('express-session');
 const passport = require('passport');
 const passportLocal = require('./config/passport-local-strategy');
+const passportJWT = require('./config/passport-jwt-strategy');
+const passportGoogle = require('./config/passport-google-oauth2-strategy');
 const { default: mongoose } = require('mongoose');
 
 const MongoStore = require('connect-mongo'); //this accepts an argument called session as session data is getting stored
 const flash = require('connect-flash');
 const customMwire = require('./config/middleware');
 //const sassMiddlewire = require('node-')
+// app.use(cors());
+app.use(function(req, res, next) {
+    res.header("Access-Control-Allow-Origin", "*");
+    res.header("Access-Control-Allow-Headers", "X-Requested-With");
+    res.header("Access-Control-Allow-Headers", "Content-Type");
+    res.header("Access-Control-Allow-Methods", "PUT, GET, POST, DELETE, OPTIONS");
+    next();
+});
 
+// setup the chat server to be used with socket.io
+const chatServer = require('http').Server(app);
+const chatSockets = require('./config/chat_sockets').chatSockets(chatServer);
+chatServer.listen(5000);
+console.log('chat server is listening on port 5000');
+
+app.use(
+    express.urlencoded({ extended: true })
+);
+
+app.use(cookieParser());
+
+
+
+const path = require('path');
 
 // app.use(sassMiddlewire({
 //     src: './assets/scss',
@@ -36,10 +73,12 @@ const customMwire = require('./config/middleware');
 
 //reading through post request we need
 app.use(express.urlencoded());
-
+// app.use(cors());
 app.use(cookieParser()); //used for handling and setting cookies
 
-app.use(express.static('./assets')); //including the assets folder where the files can be accessed
+app.use(express.static(env.asset_path)); //including the assets folder where the files can be accessed
+//make the uploads path available to the browser
+app.use('/uploads', express.static(__dirname + '/uploads'));
 
 
 
@@ -56,7 +95,7 @@ app.set('layout extractScripts', true);
 app.use(session({
     name: 'codeial',
     //To do, change the secret before deployment in production mode
-    secret: "blahsomething",
+    secret: env.session_cookie_key,
     saveUninitialized: false,
     resave: false,
     cookie: {

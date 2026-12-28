@@ -1,11 +1,101 @@
-body {}
-
-
-/* ul {
-    display: flex;
-    justify-content: space-around;
+header {
+    background: white;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 3px solid #3b82f6;
 }
 
-ul li {
+header .toFlex {
+    padding: 16px 30px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+header .toFlex>div:first-child {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: #1f2937;
+    display: flex;
+    align-items: center;
+}
+
+header .toFlex>div:first-child::before {
+    content: "💻";
+    margin-right: 8px;
+    font-size: 28px;
+}
+
+header ul {
+    display: flex;
     list-style: none;
-} */
+    gap: 25px;
+    align-items: center;
+}
+
+header ul li {
+    margin: 0;
+}
+
+header ul li a {
+    color: #374151;
+    text-decoration: none;
+    font-size: 15px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    padding: 8px 16px;
+    border-radius: 6px;
+    display: inline-block;
+}
+
+header ul li a:hover {
+    background-color: #e0e7ff;
+    color: #3b82f6;
+}
+
+header ul li:last-child a {
+    background: #3b82f6;
+    color: white;
+}
+
+header ul li:last-child a:hover {
+    background: #2563eb;
+}
+
+@media (max-width: 768px) {
+    header .toFlex {
+        flex-direction: column;
+        gap: 15px;
+        padding: 12px 20px;
+    }
+    header ul {
+        gap: 12px;
+        width: 100%;
+    }
+    header ul li a {
+        font-size: 14px;
+        padding: 6px 12px;
+    }
+}
+
+
+}
+header ul li a:hover {
+    background-color: rgba(255, 255, 255, 0.2);
+    transform: translateY(-2px);
+}
+@media (max-width: 768px) {
+    header .toFlex {
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    header ul {
+        gap: 15px;
+    }
+}
