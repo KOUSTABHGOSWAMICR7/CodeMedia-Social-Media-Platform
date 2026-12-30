@@ -2,7 +2,7 @@
 
 A social network for developers, built with Node.js, Express, MongoDB and Socket.IO. People share posts, comment, like, add friends and talk in a live chat.
 
-![The home page, with posts, comments, friends and the live chat](docs/home.png)
+![CodeMedia in use: posting a picture, liking it and talking in the live chat](docs/demo.gif)
 
 ## Features
 
